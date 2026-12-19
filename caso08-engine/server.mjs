@@ -15,6 +15,10 @@ try{db=JSON.parse(await readFile(dbFile,'utf8'))}catch(e){if(e.code!=='ENOENT')t
 const save=async()=>{await writeFile(dbFile+'.tmp',JSON.stringify(db),{mode:0o600});await rename(dbFile+'.tmp',dbFile)};
 const same=(a,b)=>typeof a==='string'&&Buffer.byteLength(a)===Buffer.byteLength(b)&&timingSafeEqual(Buffer.from(a),Buffer.from(b));
 const stages=config.stages;
+const mediaRoot=process.env.MEDIA_DIR?resolve(process.env.MEDIA_DIR):null;
+const safeAsset=(v)=>typeof v==='string'&&/^[A-Za-z0-9_-]+\.(pdf|png|jpg|jpeg)$/.test(v);
+const assetURL=(d,kind)=>mediaRoot&&safeAsset(d[kind])?'/api/asset/'+encodeURIComponent(d.id)+'/'+kind:null;
+
 const device=config.device||null;
 if(device&&(!Number.isInteger(device.availableStage)||device.availableStage<1||device.availableStage>=stages.length||!/^\d{4}$/.test(device.pin)||!stages[device.availableStage-1].documents.some(d=>d.id===device.requiredPrint&&d.channel==='print')))throw Error('Invalid device configuration');
 const lab=config.lab||null;
@@ -33,7 +37,7 @@ function session(req){const sid=cookieId(req);const v=sid&&db.sessions[sid];retu
 const json=(res,n,obj,headers={})=>{res.writeHead(n,{'content-type':'application/json; charset=utf-8','cache-control':'no-store',...headers});res.end(JSON.stringify(obj))};
 const fail=(res,n,error)=>json(res,n,{error});
 const body=async(req)=>{let s='';for await(const c of req){s+=c;if(s.length>16000)throw Error('Request too large')}return JSON.parse(s||'{}')};
-const publicView=t=>{const s=stages[t.stage];const docs=(stage,index)=>stage.documents.filter(d=>(d.channel!=='phone'||deviceOpen(t))&&(!lab||d.id!==lab.documentId||labOpen(t))).map(d=>({id:d.id,title:d.title,channel:d.channel,app:d.app||null,text:d.channel!=='print'||t.delivered.includes(d.id)?d.text:null,status:t.delivered.includes(d.id)?'entregue':t.pending.includes(d.id)?'solicitado':'disponível',chapter:index+1}));return {title:config.title,device:device?{state:deviceOpen(t)?'open':deviceReady(t)?'locked':'unavailable',label:deviceReady(t)?device.label:null,owner:deviceReady(t)?device.owner:null,prompt:deviceReady(t)&&!deviceOpen(t)?device.prompt:null,hint:t.deviceHint&&!deviceOpen(t)?device.hint:null}:null,lab:lab?{state:labOpen(t)?'open':labReady(t)?'locked':'unavailable',prompt:labReady(t)&&!labOpen(t)?lab.prompt:null,hint:t.labHint&&!labOpen(t)?lab.hint:null}:null,team:t.name,stage:t.stage+1,total:stages.length,briefing:t.stage===0?config.briefing:null,chapter:s.title,challenge:s.challenge,documents:docs(s,t.stage),archive:stages.slice(0,t.stage).flatMap(docs),startedAt:t.startedAt,score:t.score??null,notes:t.notes||'',accusation:t.accusation,hint:t.hints? s.hints?.[Math.min(t.hints-1,(s.hints?.length||1)-1)]:null,complete:t.stage===stages.length-1}};
+const publicView=t=>{const s=stages[t.stage];const docs=(stage,index)=>stage.documents.filter(d=>(d.channel!=='phone'||deviceOpen(t))&&(!lab||d.id!==lab.documentId||labOpen(t))).map(d=>({id:d.id,title:d.title,channel:d.channel,app:d.app||null,media:d.channel!=='print'||t.delivered.includes(d.id)?assetURL(d,'media'):null,text:d.channel!=='print'||t.delivered.includes(d.id)?d.text:null,status:t.delivered.includes(d.id)?'entregue':t.pending.includes(d.id)?'solicitado':'disponível',chapter:index+1}));return {title:config.title,device:device?{state:deviceOpen(t)?'open':deviceReady(t)?'locked':'unavailable',label:deviceReady(t)?device.label:null,owner:deviceReady(t)?device.owner:null,prompt:deviceReady(t)&&!deviceOpen(t)?device.prompt:null,hint:t.deviceHint&&!deviceOpen(t)?device.hint:null}:null,lab:lab?{state:labOpen(t)?'open':labReady(t)?'locked':'unavailable',prompt:labReady(t)&&!labOpen(t)?lab.prompt:null,hint:t.labHint&&!labOpen(t)?lab.hint:null}:null,team:t.name,stage:t.stage+1,total:stages.length,briefing:t.stage===0?config.briefing:null,chapter:s.title,challenge:s.challenge,documents:docs(s,t.stage),archive:stages.slice(0,t.stage).flatMap(docs),startedAt:t.startedAt,score:t.score??null,notes:t.notes||'',accusation:t.accusation,hint:t.hints? s.hints?.[Math.min(t.hints-1,(s.hints?.length||1)-1)]:null,complete:t.stage===stages.length-1}};
 let queue=Promise.resolve();
 async function handle(req,res){
  const url=new URL(req.url,'http://localhost');
@@ -52,6 +56,21 @@ async function handle(req,res){
   db.sessions[id]={role:isAdmin?'admin':'player',teamId,expires:Date.now()+86400000};await save();return json(res,200,{ok:true,recovery},{'set-cookie':cookie(id)});
  }
  const sess=session(req);if(!sess)return fail(res,401,'Faça login');
+ if(req.method==='GET'&&url.pathname.startsWith('/api/asset/')){
+  const m=/^\/api\/asset\/([A-Za-z0-9_-]+)\/(printFile|media)$/.exec(url.pathname);
+  if(!m||!mediaRoot)return fail(res,404,'Arquivo indisponível');
+  const [,id,kind]=m;
+  let d;
+  if(sess.role==='admin'){d=stages.flatMap(s=>s.documents).find(x=>x.id===id)}
+  else if(kind==='media'){
+    const t=db.teams[sess.teamId];
+    d=stages.slice(0,t.stage+1).flatMap(s=>s.documents).find(x=>x.id===id&&(x.channel!=='print'||t.delivered.includes(x.id))&&(x.channel!=='phone'||deviceOpen(t))&&(!lab||x.id!==lab.documentId||labOpen(t)));
+  }
+  if(!d||!safeAsset(d[kind]))return fail(res,404,'Arquivo indisponível');
+  let bytes;try{bytes=await readFile(resolve(mediaRoot,d[kind]))}catch{return fail(res,404,'Arquivo indisponível')}
+  const type=d[kind].endsWith('.pdf')?'application/pdf':d[kind].endsWith('.png')?'image/png':'image/jpeg';
+  res.writeHead(200,{'content-type':type,'cache-control':'no-store','x-content-type-options':'nosniff','content-disposition':'inline'});return res.end(bytes);
+ }
  if(url.pathname==='/api/logout'&&req.method==='POST'){delete db.sessions[cookieId(req)];await save();return json(res,200,{ok:true},{'set-cookie':cookie('',0)})}
  if(sess.role==='player'){
   if(['/api/central','/api/deliver','/api/score','/api/reissue'].includes(url.pathname))return fail(res,403,'Acesso não permitido');
@@ -86,7 +105,7 @@ async function handle(req,res){
   await save();return json(res,200,publicView(t));
  }
  if(sess.role==='admin'){
-  if(req.method==='GET'&&url.pathname==='/api/central')return json(res,200,{title:config.title,teams:Object.entries(db.teams).map(([id,t])=>({id,name:t.name,stage:t.stage+1,total:stages.length,hints:t.hints,device:device?deviceOpen(t)?'open':deviceReady(t)?'locked':'unavailable':null,lab:lab?labOpen(t)?'open':labReady(t)?'locked':'unavailable':null,totalHints:t.totalHints||0,startedAt:t.startedAt,score:t.score??null,accusation:t.accusation,pending:t.pending.map(docId=>{const d=stages[t.stage].documents.find(d=>d.id===docId);return {id:docId,title:d?.title,text:d?.text}}),delivered:t.delivered,available:stages[t.stage].documents.filter(d=>d.channel==='print'&&!t.delivered.includes(d.id)).map(d=>({id:d.id,title:d.title,text:d.text})),log:t.log||[]}))});
+  if(req.method==='GET'&&url.pathname==='/api/central')return json(res,200,{title:config.title,teams:Object.entries(db.teams).map(([id,t])=>({id,name:t.name,stage:t.stage+1,total:stages.length,hints:t.hints,device:device?deviceOpen(t)?'open':deviceReady(t)?'locked':'unavailable':null,lab:lab?labOpen(t)?'open':labReady(t)?'locked':'unavailable':null,totalHints:t.totalHints||0,startedAt:t.startedAt,score:t.score??null,accusation:t.accusation,pending:t.pending.map(docId=>{const d=stages[t.stage].documents.find(d=>d.id===docId);return {id:docId,title:d?.title,text:d?.text,printFile:d?assetURL(d,'printFile'):null}}),delivered:t.delivered,available:stages[t.stage].documents.filter(d=>d.channel==='print'&&!t.delivered.includes(d.id)).map(d=>({id:d.id,title:d.title,text:d.text,printFile:assetURL(d,'printFile')})),log:t.log||[]}))});
   if(req.method==='POST'&&url.pathname==='/api/deliver'){const b=await body(req),t=db.teams[b.teamId];if(!t)return fail(res,404,'Equipe não encontrada');const d=stages[t.stage].documents.find(d=>d.id===b.id&&d.channel==='print');if(!d||t.delivered.includes(d.id)||(!t.pending.includes(d.id)&&b.manual!==true))return fail(res,409,'Pedido inexistente ou entregue');t.pending=t.pending.filter(id=>id!==d.id);if(!t.delivered.includes(d.id))t.delivered.push(d.id);log(t,b.manual?'manual_delivery':'print_delivered',{id:d.id});await save();return json(res,200,{ok:true})}
   if(req.method==='POST'&&url.pathname==='/api/score'){const b=await body(req),t=db.teams[b.teamId];if(!t?.accusation||!Number.isInteger(b.score)||b.score<0||b.score>10)return fail(res,400,'Pontuação inválida');t.score=b.score;log(t,'scored',{score:b.score});await save();return json(res,200,{ok:true})}
   if(req.method==='POST'&&url.pathname==='/api/reissue'){const b=await body(req),t=db.teams[b.teamId];if(!t)return fail(res,404,'Equipe não encontrada');const recovery=token();t.recoveryHash=hash(recovery);log(t,'recovery_reissued');await save();return json(res,200,{recovery})}
