@@ -1,0 +1,45 @@
+{
+  "title": "Caso demonstrativo",
+  "briefing": "Teste fictício do motor; sem conteúdo da edição real.",
+  "stages": [
+    {
+      "title": "Índice",
+      "code": "0012",
+      "challenge": "Informe o ID da caixa azul.",
+      "documents": [
+        {
+          "id": "DEMO-A",
+          "title": "Índice",
+          "channel": "archive",
+          "text": "Caixa azul: 0012. Caixa branca: 0077."
+        }
+      ],
+      "hints": [
+        "Leia o índice."
+      ]
+    },
+    {
+      "title": "Documento",
+      "code": "1234",
+      "challenge": "Solicite o documento e digite a referência.",
+      "documents": [
+        {
+          "id": "DEMO-B",
+          "title": "Referência",
+          "channel": "print",
+          "text": "Referência fictícia: 1234."
+        }
+      ],
+      "hints": [
+        "A referência está no papel."
+      ]
+    },
+    {
+      "title": "Final",
+      "code": null,
+      "challenge": "Registre a conclusão de teste.",
+      "documents": [],
+      "hints": []
+    }
+  ]
+}
