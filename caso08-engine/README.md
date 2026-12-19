@@ -28,3 +28,12 @@ Faltam integração com o Firebase/host legado, ensaio da impressão real e test
 em rede do pub. Não expor diretamente na internet; produção requer HTTPS,
 segredos de servidor, armazenamento persistente e autorização específica.
 Nenhum arquivo do Caso 07 foi alterado. A estrutura nova é independente.
+
+## v0.3 — desbloqueios separados
+Configuração privada pode definir `device` e `lab` com fase, código textual
+de quatro caracteres e documento impresso obrigatório. O servidor não envia
+o código, conteúdo bloqueado ou registros de capítulos futuros. O GrayKey é
+uma simulação original de jogo: aplicativos agrupados por categoria, sem acesso
+a dispositivos reais. O laudo tem protocolo de consulta independente.
+Os dados demonstrativos públicos não correspondem ao caso real.
+Teste adicional: `node --test gates.test.mjs` (fixture sintético).
