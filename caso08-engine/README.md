@@ -1,39 +1,30 @@
-# Novo especial — motor experimental sem conteúdo narrativo
+# Motor de investigação — edição de laboratório 0.2
+O repositório público contém apenas código e um caso demonstrativo fictício.
+Não incluir conteúdo real, códigos, evidências, gabarito, chaves ou estado em commits.
 
-Escopo: protótipo isolado de progressão por equipe, códigos textuais, fila de documentos,
-entrega manual e acusação. Não altera o jogo anterior. Os testes usam dados sintéticos
-sem correspondência com o caso real.
+## Executar localmente
+Node.js 20 ou superior. Use `CASE_CONFIG` apontando para arquivo JSON privado fora da
+pasta pública. Defina `ADMIN_KEY` (12+ caracteres) e `JOIN_KEY` (8+ caracteres), distintos.
+`STATE_FILE` indica o arquivo de estado privado. `BRAND_FILE` é opcional (logo oficial
+original). `HOST` é 127.0.0.1 por padrão; usar 0.0.0.0 apenas em LAN controlada.
+`COOKIE_SECURE=1` exige HTTPS. Execute `node server.mjs` e abra
+http://127.0.0.1:8787 e http://127.0.0.1:8787/central.
+Sem config definida, usa dados sintéticos do demo.
 
-## Teste local
-```bash
-node --test progress.test.mjs
-```
-
-## Próximas etapas
-- Adaptador autenticado no servidor, com persistência por sessão e validação de papéis.
-- Carregar conteúdo confidencial exclusivamente no servidor; não colocar códigos, provas
-  restritas ou gabarito em assets públicos, bundles, logs, commits ou PRs.
-- Interface de investigação/forense, painel de impressão e integração com ambiente isolado.
-- Teste ponta a ponta com dois dispositivos, impressora real, falha de rede e regressão.
-- Publicação somente mediante aprovação específica.
-
-O módulo inicial de progressão usa memória local; o servidor de laboratório abaixo
-implementa uma interface e persistência independentes. Não é adequado para evento.
-
-## Interface e servidor experimental
-Execute em ambiente local Node.js 20+, com chaves de teste distintas e variáveis
-`CASE_CONFIG` (JSON privado, fora da pasta pública) e `STATE_FILE` (arquivo local privado).
-Sem configuração de conteúdo, usa o demonstrativo. Defina `ADMIN_KEY` e `JOIN_KEY`
-antes de executar `node server.mjs`. Acesse http://127.0.0.1:8787 e /central.
-O servidor só entrega documentos da fase atual; documentos impressos são liberados
-após confirmação da organização. Estado persistido localmente, autenticação básica
-com cookies de sessão, sem dependências externas.
-
+## Testes
 ```bash
 node --test progress.test.mjs server.test.mjs
 ```
+- Progresso isolado por equipe, códigos textuais e fila sem duplicatas.
+- Serviço HTTP: papéis, retomada em outro aparelho, histórico, impressão,
+  acusação, nota manual, desligamento de sessão.
+- Teste visual da demonstração executado em ambiente de QA temporário, incluindo
+  desbloqueio, solicitação, central, retomada e acusação.
 
-Limitações: versão de laboratório, sem HTTPS, limitação de tentativas, armazenamento
-compartilhado entre instâncias, recuperação de sessão em outro navegador, integração
-com o Firebase/host anterior, arte oficial, verificação visual ou impressora real.
-Não hospedar publicamente este servidor nesta configuração. Não há publicação em main.
+## Limitações de implantação
+Servidor Node de instância única com estado em arquivo local. Não usar como uma
+função serverless Vercel sem adaptador persistente e revisão da autenticação.
+Faltam integração com o Firebase/host legado, ensaio da impressão real e teste
+em rede do pub. Não expor diretamente na internet; produção requer HTTPS,
+segredos de servidor, armazenamento persistente e autorização específica.
+Nenhum arquivo do Caso 07 foi alterado. A estrutura nova é independente.
