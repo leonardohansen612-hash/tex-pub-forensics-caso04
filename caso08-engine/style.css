@@ -26,3 +26,4 @@
 .raw-record{margin:15px 0 0;border-top:1px solid #c9beaa;padding-top:10px;font-size:.86rem}.raw-record p{white-space:pre-wrap}.raw-record summary{color:#57416d}
 .device-footer{display:block;color:#b8aec9;margin-top:16px;text-align:center;font-size:.7rem}
 @media(max-width:480px){.app-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.record-row{grid-template-columns:1fr;gap:3px}.device-summary{align-items:flex-start}.device-count{white-space:normal}.device-shell{padding:12px}.phone-nav{flex-wrap:wrap}}
+.event-state{border-color:#7b46f8}.rank-row{padding:10px 13px;background:#332746;border-radius:8px;margin:7px 0;font-variant-numeric:tabular-nums}
