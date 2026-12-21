@@ -1,0 +1,5 @@
+case-state.json
+case-state.json.tmp
+*.private.json
+.env
+.env.*
